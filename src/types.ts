@@ -78,6 +78,8 @@ export interface SeminarSettings {
   playAtStart: boolean;
   /** Play crisp countdown beep on each of the final 10 seconds (10..1) */
   finalCountdownBeep: boolean;
+  /** Play a studio starting sound effect automatically when transitioning to the Meeting Started screen */
+  meetingStartSoundEnabled: boolean;
   /** Start Time Spotlight & Auto-Switch configuration */
   spotlightAutoEnabled: boolean;
   /** How often (seconds) to switch to the Start Time spotlight card */

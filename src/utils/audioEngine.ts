@@ -939,6 +939,84 @@ class SeminarAudioEngine {
     }
   }
 
+  /**
+   * Default Studio Starting Sound Effect:
+   * Warm harmonic broadcast curtain-rise played when transitioning into the "Meeting Started" screen.
+   */
+  public async playMeetingStartFanfare(volume: number): Promise<void> {
+    const clampedVol = Math.max(0, Math.min(1, volume));
+    if (clampedVol <= 0) return;
+    try {
+      const ctx = this.ensureContext();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      const now = ctx.currentTime;
+
+      const masterFilter = ctx.createBiquadFilter();
+      masterFilter.type = 'lowpass';
+      masterFilter.frequency.setValueAtTime(3400, now);
+      masterFilter.Q.setValueAtTime(0.6, now);
+
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(Math.max(0.0001, clampedVol), now);
+      masterFilter.connect(masterGain);
+      masterGain.connect(ctx.destination);
+
+      const triggerTone = (
+        freq: number,
+        offset: number,
+        duration: number,
+        peak: number,
+        type: OscillatorType = 'sine',
+        attack = 0.025
+      ) => {
+        const osc = ctx.createOscillator();
+        const g = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, now + offset);
+        g.gain.setValueAtTime(0.0001, now + offset);
+        g.gain.linearRampToValueAtTime(peak, now + offset + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, now + offset + duration);
+        osc.connect(g);
+        g.connect(masterFilter);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            g.disconnect();
+          } catch {
+            // Ignore cleanup errors
+          }
+        };
+        osc.start(now + offset);
+        osc.stop(now + offset + duration + 0.05);
+      };
+
+      // 1. Warm foundational fifth pad swell (C3 + G3)
+      triggerTone(130.81, 0.0, 2.5, 0.22, 'triangle', 0.14);
+      triggerTone(196.0, 0.04, 2.45, 0.16, 'sine', 0.16);
+
+      // 2. Ascending Cmaj9 crystalline studio chime arpeggio (C5 -> E5 -> G5 -> B5 -> D6)
+      const chimeNotes = [
+        { freq: 523.25, offset: 0.02, dur: 1.5, gain: 0.24 },
+        { freq: 659.25, offset: 0.14, dur: 1.55, gain: 0.22 },
+        { freq: 783.99, offset: 0.26, dur: 1.75, gain: 0.24 },
+        { freq: 987.77, offset: 0.38, dur: 1.95, gain: 0.2 },
+        { freq: 1174.66, offset: 0.52, dur: 2.25, gain: 0.26 },
+      ];
+      for (const note of chimeNotes) {
+        triggerTone(note.freq, note.offset, note.dur, note.gain, 'sine', 0.016);
+        // Subtle octave shimmer
+        triggerTone(note.freq * 2, note.offset + 0.01, note.dur * 0.75, note.gain * 0.18, 'sine', 0.02);
+      }
+
+      // 3. Soft golden air shimmer on resolution
+      triggerTone(1567.98, 0.56, 1.9, 0.07, 'sine', 0.08);
+    } catch {
+      // Ignore audio context errors
+    }
+  }
+
   public stopAll(): void {
     this.lobbyChannel.stop();
     this.popupChannel.stop();

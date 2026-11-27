@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ThemeTokens } from '../constants/themes';
 import { SEMINAR_SLIDES, SeminarSlide } from '../constants/slides';
 import { CustomAudioTrackMeta, SeminarSettings } from '../types';
@@ -124,6 +125,10 @@ export function CountdownStage({
   const activeDotIndex = pageIndex % TOTAL_PAGES;
 
   const remaining = getRemainingBreakdown(settings.targetTimestamp, nowMs);
+  const isFinalTen =
+    !remaining.isLive &&
+    remaining.totalSeconds >= 1 &&
+    remaining.totalSeconds <= 10;
   const formattedStartTime = formatDisplayTime(settings.targetTimestamp);
   const formattedCurrentTime = formatCurrentClock(nowMs);
 
@@ -298,19 +303,31 @@ export function CountdownStage({
               className={`flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-xs sm:text-sm font-medium ${theme.textMutedClass}`}
             >
               <span>
-                {remaining.isLive ? 'Ready to begin' : 'Starts at '}
-                {!remaining.isLive && (
-                  <strong className={`font-semibold ${theme.textPrimaryClass}`}>
-                    {formattedStartTime}
-                  </strong>
+                {remaining.isLive ? (
+                  'Ready to begin'
+                ) : isFinalTen ? (
+                  <span className={`font-semibold uppercase tracking-[0.18em] text-xs ${theme.accentTextClass}`}>
+                    Final Countdown · Get Ready
+                  </span>
+                ) : (
+                  <>
+                    Starts at{' '}
+                    <strong className={`font-semibold ${theme.textPrimaryClass}`}>
+                      {formattedStartTime}
+                    </strong>
+                  </>
                 )}
               </span>
-              <span className="lg:hidden" aria-hidden="true">
-                ·
-              </span>
-              <span className="lg:hidden font-mono tabular-nums">
-                {formattedCurrentTime}
-              </span>
+              {!isFinalTen && (
+                <>
+                  <span className="lg:hidden" aria-hidden="true">
+                    ·
+                  </span>
+                  <span className="lg:hidden font-mono tabular-nums">
+                    {formattedCurrentTime}
+                  </span>
+                </>
+              )}
             </div>
 
             <div className="mt-1.5 sm:mt-2">
@@ -325,6 +342,53 @@ export function CountdownStage({
                     className={`mt-2 text-sm sm:text-base font-medium ${theme.textPrimaryClass}`}
                   >
                     Counseling Live Seminar is starting now
+                  </p>
+                </div>
+              ) : isFinalTen ? (
+                <div className="flex flex-col items-center">
+                  <div className="relative flex items-center justify-center">
+                    <AnimatePresence mode="popLayout" initial={false}>
+                      <motion.div
+                        key={remaining.totalSeconds}
+                        initial={{ opacity: 0.35, scale: 1.16 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.9 }}
+                        transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                        role="timer"
+                        aria-live="assertive"
+                        className={`font-mono tabular-nums text-[clamp(3.1rem,min(7.2vw,11dvh),5.5rem)] font-bold tracking-tight leading-none ${theme.accentTextClass}`}
+                      >
+                        {String(remaining.totalSeconds).padStart(2, '0')}
+                      </motion.div>
+                    </AnimatePresence>
+                  </div>
+
+                  {/* Crisp 10-Second Precision Step Meter */}
+                  <div
+                    className="mt-2.5 flex items-center justify-center gap-1.5 w-full max-w-[260px]"
+                    aria-hidden="true"
+                  >
+                    {Array.from({ length: 10 }, (_, idx) => {
+                      const stepNum = 10 - idx;
+                      const filled = remaining.totalSeconds <= stepNum;
+                      return (
+                        <span
+                          key={stepNum}
+                          className={`h-1.5 flex-1 rounded-full transition-colors duration-200 ${
+                            filled
+                              ? theme.progressFillClass
+                              : theme.progressTrackClass
+                          }`}
+                        />
+                      );
+                    })}
+                  </div>
+
+                  <p
+                    className={`mt-2 text-xs sm:text-sm md:text-base font-medium ${theme.textPrimaryClass}`}
+                  >
+                    Meeting starts in {remaining.totalSeconds}{' '}
+                    {remaining.totalSeconds === 1 ? 'second' : 'seconds'}
                   </p>
                 </div>
               ) : (
@@ -374,7 +438,11 @@ export function CountdownStage({
                 </span>
 
                 <span>
-                  {isAudioPlaying
+                  {isFinalTen
+                    ? settings.finalCountdownBeep
+                      ? 'Final 10s timer sound'
+                      : 'Final 10s countdown'
+                    : isAudioPlaying
                     ? 'Playing audio...'
                     : settings.audioEnabled && nextChimeInSeconds !== null
                     ? `${formatIntervalLabel(
@@ -438,7 +506,9 @@ export function CountdownStage({
                 <span
                   className={`text-[11px] font-mono tabular-nums ${theme.textSecondaryClass}`}
                 >
-                  {isAudioPlaying
+                  {isFinalTen
+                    ? `${remaining.totalSeconds}s Beep`
+                    : isAudioPlaying
                     ? 'Playing'
                     : settings.audioEnabled && nextChimeInSeconds !== null
                     ? formatNextChime(nextChimeInSeconds)

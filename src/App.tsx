@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { CountdownStage } from './components/CountdownStage';
+import { FinalTenStage } from './components/FinalTenStage';
 import { SessionLiveStage } from './components/SessionLiveStage';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { StartAnnouncementOverlay } from './components/StartAnnouncementOverlay';
@@ -46,8 +47,9 @@ function createDefaultSettings(): SeminarSettings {
     soundId: 'seminar-chime',
     audioIntervalSeconds: 120,
     audioVolume: 0.8,
-    playAtStart: true,
+    playAtStart: false,
     finalCountdownBeep: true,
+    meetingStartSoundEnabled: true,
     spotlightAutoEnabled: true,
     spotlightIntervalSeconds: 120,
     spotlightDurationSeconds: SPOTLIGHT_DISPLAY_SECONDS,
@@ -66,10 +68,12 @@ function hydrateSettings(
   if (!parsed) return defaults;
   const now = Date.now();
   const savedTargetTime = parsed.targetTime || defaults.targetTime;
-  const hasFutureTarget =
-    typeof parsed.targetTimestamp === 'number' && parsed.targetTimestamp > now;
+  const hasSavedTimestamp =
+    typeof parsed.targetTimestamp === 'number' &&
+    Number.isFinite(parsed.targetTimestamp) &&
+    parsed.targetTimestamp > 0;
 
-  const resolvedTimestamp = hasFutureTarget
+  const resolvedTimestamp = hasSavedTimestamp
     ? (parsed.targetTimestamp as number)
     : parsed.targetTime
     ? computeTargetTimestampFromTimeString(parsed.targetTime, now)
@@ -93,7 +97,7 @@ function hydrateSettings(
         : defaults.themeId,
     targetTime: savedTargetTime,
     targetTimestamp: resolvedTimestamp,
-    sessionConfiguredAt: hasFutureTarget
+    sessionConfiguredAt: hasSavedTimestamp
       ? parsed.sessionConfiguredAt || now
       : now,
   };
@@ -412,32 +416,42 @@ export default function App() {
       if (!prevIsLiveRef.current && isCurrentlyLive) {
         prevIsLiveRef.current = true;
         lastCountdownBeepSecRef.current = null;
+
+        // Immediately stop any active voiceovers, recordings, or popups on entering live stage
         if (isAnnouncementOpenRef.current) {
           closeSpotlight();
         }
-        if (isLobbyAudioPlayingRef.current) {
-          audioEngine.stopLobby();
-          isLobbyAudioPlayingRef.current = false;
-          setIsLobbyAudioPlaying(false);
-        }
-        if (cur.finalCountdownBeep) {
+        stopAllAudio();
+
+        // Play ONLY the default starting sound effect — never trigger any voiceover or recording afterwards
+        if (cur.meetingStartSoundEnabled) {
+          audioEngine.unlock();
+          void audioEngine.playMeetingStartFanfare(cur.audioVolume);
+        } else if (cur.finalCountdownBeep) {
           audioEngine.unlock();
           void audioEngine.playCountdownFinish(cur.audioVolume);
-        }
-        if (cur.playAtStart) {
-          const delayMs = cur.finalCountdownBeep ? 700 : 0;
-          window.setTimeout(() => {
-            if (settingsRef.current.playAtStart && !isLobbyAudioPlayingRef.current) {
-              void triggerLobbySound();
-            }
-          }, delayMs);
         }
       } else if (prevIsLiveRef.current && !isCurrentlyLive) {
         prevIsLiveRef.current = false;
       }
 
+      // While Meeting Has Started page is active: keep all popups, voiceovers, and recordings completely inactive until settings change
+      if (isCurrentlyLive) {
+        if (isAnnouncementOpenRef.current) {
+          closeSpotlight();
+        }
+        if (
+          isLobbyAudioPlayingRef.current ||
+          isSpotlightAudioPlayingRef.current ||
+          isPopupMusicPlayingRef.current
+        ) {
+          stopAllAudio();
+        }
+        return;
+      }
+
       // Final 10-second acoustic isolation: stop any playing background/meeting/popup audio so ONLY the timer beep plays
-      if (!isCurrentlyLive && remainingSeconds <= 10) {
+      if (remainingSeconds <= 10) {
         if (isAnnouncementOpenRef.current) {
           closeSpotlight();
         }
@@ -456,7 +470,7 @@ export default function App() {
           isPopupMusicPlayingRef.current = false;
           setIsPopupMusicPlaying(false);
         }
-      } else if (!isCurrentlyLive && remainingSeconds <= 11 && isAnnouncementOpenRef.current) {
+      } else if (remainingSeconds <= 11 && isAnnouncementOpenRef.current) {
         closeSpotlight();
       }
 
@@ -522,7 +536,7 @@ export default function App() {
     }, 1000);
 
     return () => window.clearInterval(timer);
-  }, [closeSpotlight, openSpotlight, triggerLobbySound]);
+  }, [closeSpotlight, openSpotlight, stopAllAudio, triggerLobbySound]);
 
   // Fullscreen listener
   useEffect(() => {
@@ -680,7 +694,10 @@ export default function App() {
   }, [stopPopupMusic]);
 
   const anyAudioPlaying = isLobbyAudioPlaying || isSpotlightAudioPlaying;
-  const isLive = settings.targetTimestamp <= nowMs;
+  const remainingMs = settings.targetTimestamp - nowMs;
+  const isLive = remainingMs <= 0;
+  const remainingSeconds = isLive ? 0 : Math.ceil(remainingMs / 1000);
+  const isFinalTen = !isLive && remainingSeconds >= 1 && remainingSeconds <= 10;
 
   return (
     <div
@@ -714,7 +731,7 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main Stage: Smooth Animated Transition from Waiting Countdown to Live Starting Screen at 00:00 */}
+      {/* Main Stage: Waiting Lobby -> Giant Final 10s Countdown -> Live Meeting Started Screen */}
       <AnimatePresence mode="wait">
         {isLive ? (
           <SessionLiveStage
@@ -726,14 +743,30 @@ export default function App() {
               audioEngine.unlock();
               setIsSettingsOpen(true);
             }}
+            onReplayStartSound={() => {
+              audioEngine.unlock();
+              void audioEngine.playMeetingStartFanfare(settings.audioVolume);
+            }}
+          />
+        ) : isFinalTen ? (
+          <FinalTenStage
+            key="final-ten-stage"
+            secondsLeft={remainingSeconds}
+            settings={settings}
+            theme={theme}
           />
         ) : (
           <motion.div
             key="countdown-lobby-stage"
             initial={{ opacity: 0, scale: 0.985 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97, y: -12 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            exit={{
+              opacity: 0,
+              scale: 0.94,
+              filter: 'blur(4px)',
+              transition: { duration: 0.22, ease: [0.16, 1, 0.3, 1] },
+            }}
+            transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
             className="flex flex-1 min-h-0 flex-col"
           >
             <CountdownStage

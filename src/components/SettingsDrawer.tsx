@@ -26,6 +26,7 @@ import {
   VisualEffectId,
 } from '../types';
 import {
+  audioEngine,
   BUILT_IN_SOUNDS,
   POPUP_BG_MUSIC_OPTIONS,
 } from '../utils/audioEngine';
@@ -1448,20 +1449,6 @@ export function SettingsDrawer({
 
               <label className="flex items-center justify-between gap-3 pt-1 cursor-pointer">
                 <span className={`text-xs ${theme.textSecondaryClass}`}>
-                  Play sound automatically when countdown reaches 00:00
-                </span>
-                <input
-                  type="checkbox"
-                  checked={settings.playAtStart}
-                  onChange={(e) =>
-                    onUpdateSettings({ playAtStart: e.target.checked })
-                  }
-                  className="h-4 w-4 rounded cursor-pointer"
-                />
-              </label>
-
-              <label className="flex items-center justify-between gap-3 cursor-pointer">
-                <span className={`text-xs ${theme.textSecondaryClass}`}>
                   Play countdown beep during final 10 seconds (10 to 00:00)
                 </span>
                 <input
@@ -1473,6 +1460,39 @@ export function SettingsDrawer({
                   className="h-4 w-4 rounded cursor-pointer"
                 />
               </label>
+
+              <div className="flex items-center justify-between gap-3">
+                <label className="flex flex-1 items-center justify-between gap-3 cursor-pointer">
+                  <span className={`text-xs ${theme.textSecondaryClass}`}>
+                    Play studio starting sound effect on Meeting Started screen
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={settings.meetingStartSoundEnabled}
+                    onChange={(e) =>
+                      onUpdateSettings({
+                        meetingStartSoundEnabled: e.target.checked,
+                      })
+                    }
+                    className="h-4 w-4 rounded cursor-pointer"
+                  />
+                </label>
+
+                <button
+                  type="button"
+                  title="Preview starting sound effect"
+                  onClick={() => {
+                    audioEngine.unlock();
+                    void audioEngine.playMeetingStartFanfare(
+                      settings.audioVolume
+                    );
+                  }}
+                  className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap shrink-0 ${theme.surfaceElevatedClass} ${theme.borderClass} ${theme.accentTextClass} hover:opacity-85`}
+                >
+                  <Play className="h-3 w-3" />
+                  <span>Preview</span>
+                </button>
+              </div>
             </div>
           </section>
 
