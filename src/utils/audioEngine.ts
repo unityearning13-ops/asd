@@ -852,6 +852,93 @@ class SeminarAudioEngine {
     this.popupBgMusicChannel.stop();
   }
 
+  /** Plays a crisp studio timer beep ("tu") during the final 10 seconds */
+  public async playCountdownTick(
+    secondsLeft: number,
+    volume: number
+  ): Promise<void> {
+    const clampedVol = Math.max(0, Math.min(1, volume));
+    if (clampedVol <= 0) return;
+    try {
+      const ctx = this.ensureContext();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      const now = ctx.currentTime;
+      const isFinalThree = secondsLeft <= 3;
+      const freq = isFinalThree ? 1046.5 : 880; // C6 for 3-2-1, A5 for 10-4
+      const duration = isFinalThree ? 0.16 : 0.12;
+      const peakGain = Math.min(0.45, clampedVol * (isFinalThree ? 0.42 : 0.34));
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now);
+
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(peakGain, now + 0.012);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.onended = () => {
+        try {
+          osc.disconnect();
+          gain.disconnect();
+        } catch {
+          // Ignore cleanup errors
+        }
+      };
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch {
+      // Ignore audio context errors
+    }
+  }
+
+  /** Plays a crisp resolving double-tone cue when the countdown reaches 00:00 */
+  public async playCountdownFinish(volume: number): Promise<void> {
+    const clampedVol = Math.max(0, Math.min(1, volume));
+    if (clampedVol <= 0) return;
+    try {
+      const ctx = this.ensureContext();
+      if (ctx.state === 'suspended') {
+        await ctx.resume();
+      }
+      const now = ctx.currentTime;
+      const notes = [
+        { freq: 880, offset: 0, dur: 0.16 },
+        { freq: 1318.51, offset: 0.14, dur: 0.45 },
+      ];
+      for (const n of notes) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(n.freq, now + n.offset);
+        gain.gain.setValueAtTime(0.0001, now + n.offset);
+        gain.gain.linearRampToValueAtTime(
+          Math.min(0.48, clampedVol * 0.42),
+          now + n.offset + 0.015
+        );
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + n.offset + n.dur);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.onended = () => {
+          try {
+            osc.disconnect();
+            gain.disconnect();
+          } catch {
+            // Ignore cleanup errors
+          }
+        };
+        osc.start(now + n.offset);
+        osc.stop(now + n.offset + n.dur + 0.03);
+      }
+    } catch {
+      // Ignore audio context errors
+    }
+  }
+
   public stopAll(): void {
     this.lobbyChannel.stop();
     this.popupChannel.stop();

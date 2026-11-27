@@ -71,6 +71,8 @@ export interface SeminarSettings {
   audioVolume: number;
   /** Play a chime immediately when countdown reaches 00:00 */
   playAtStart: boolean;
+  /** Play crisp countdown beep on each of the final 10 seconds (10..1) */
+  finalCountdownBeep: boolean;
   /** Start Time Spotlight & Auto-Switch configuration */
   spotlightAutoEnabled: boolean;
   /** How often (seconds) to switch to the Start Time spotlight card */

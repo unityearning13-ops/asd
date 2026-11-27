@@ -166,26 +166,26 @@ export function CountdownStage({
   const dotY = 48 + ringRadius * Math.sin(dotAngleRad);
 
   return (
-    <main className="relative z-10 flex flex-1 min-h-0 flex-col items-center justify-center overflow-hidden px-4 py-2 sm:px-8 sm:py-2.5">
-      <div className="w-full max-w-[1120px] flex flex-col items-center">
+    <main className="relative z-10 flex flex-1 min-h-0 flex-col items-center overflow-x-hidden overflow-y-auto px-4 py-2 sm:px-7 lg:px-10">
+      <div className="my-auto w-full max-w-[1340px] flex flex-col items-center">
         {/* Refined Editorial Header */}
-        <div className="text-center">
+        <div className="text-center shrink-0">
           <p
-            className={`text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] ${theme.accentTextClass}`}
+            className={`text-xs sm:text-sm font-bold uppercase tracking-[0.2em] ${theme.accentTextClass}`}
           >
             {settings.platformName}
           </p>
 
           <h1
             style={{ textWrap: 'balance' }}
-            className={`mt-1 font-display text-[clamp(1.4rem,2.75vw,2.4rem)] font-semibold tracking-tight leading-[1.12] max-w-3xl mx-auto ${theme.textPrimaryClass}`}
+            className={`mt-0.5 font-display text-[clamp(1.4rem,min(2.8vw,4.6dvh),2.45rem)] font-semibold tracking-tight leading-[1.12] max-w-4xl mx-auto ${theme.textPrimaryClass}`}
           >
             {settings.meetingTitle}
           </h1>
 
           {settings.welcomeNote.trim() && (
             <p
-              className={`mt-1 max-w-xl mx-auto truncate text-xs sm:text-sm ${theme.textSecondaryClass}`}
+              className={`mt-0.5 max-w-2xl mx-auto truncate text-xs sm:text-sm ${theme.textSecondaryClass}`}
             >
               {settings.welcomeNote}
             </p>
@@ -195,7 +195,7 @@ export function CountdownStage({
         {/* 3-Column Widescreen Stage: Left Telemetry · Center Hero Countdown · Right Audio */}
         <section
           aria-label="Seminar Countdown Display"
-          className="mt-3 sm:mt-4 w-full grid grid-cols-1 lg:grid-cols-[200px_minmax(0,1fr)_200px] xl:grid-cols-[220px_minmax(0,1fr)_220px] items-stretch gap-3.5 lg:gap-4"
+          className="mt-2.5 sm:mt-3.5 w-full grid grid-cols-1 lg:grid-cols-[235px_minmax(0,1fr)_235px] xl:grid-cols-[260px_minmax(0,1fr)_260px] items-stretch gap-3.5 lg:gap-5"
         >
           {/* Left Flanking Panel: Orbital Progress & Schedule */}
           <aside
@@ -248,7 +248,7 @@ export function CountdownStage({
               </div>
             </div>
 
-            <div className={`border-t pt-3 space-y-1.5 text-left ${theme.borderClass}`}>
+            <div className={`border-t pt-2.5 space-y-1 text-left ${theme.borderClass}`}>
               <div className="flex items-baseline justify-between gap-2">
                 <span className={`text-[11px] ${theme.textMutedClass}`}>
                   Starts
@@ -288,10 +288,10 @@ export function CountdownStage({
 
           {/* Center Focal Anchor: Oversized Tabular Countdown */}
           <div
-            className={`relative flex flex-col justify-center rounded-2xl border ${theme.surfaceClass} ${theme.borderClass} px-5 py-4 sm:px-7 sm:py-5 shadow-sm text-center transition-colors duration-200`}
+            className={`relative flex flex-col justify-center rounded-2xl border ${theme.surfaceClass} ${theme.borderClass} px-6 py-4 sm:px-8 sm:py-5 shadow-sm text-center transition-colors duration-200`}
           >
             <div
-              className={`mx-auto mb-2.5 h-0.5 w-14 rounded-full ${theme.progressFillClass}`}
+              className={`mx-auto mb-2.5 h-0.5 w-16 rounded-full ${theme.progressFillClass}`}
             />
 
             <div
@@ -313,11 +313,11 @@ export function CountdownStage({
               </span>
             </div>
 
-            <div className="mt-2 sm:mt-2.5">
+            <div className="mt-1.5 sm:mt-2">
               {remaining.isLive ? (
                 <div className="py-1">
                   <div
-                    className={`font-mono tabular-nums text-[clamp(2.5rem,6vw,4.5rem)] font-semibold tracking-tight leading-none ${theme.accentTextClass}`}
+                    className={`font-mono tabular-nums text-[clamp(2.5rem,min(6vw,9.5dvh),4.75rem)] font-semibold tracking-tight leading-none ${theme.accentTextClass}`}
                   >
                     00:00
                   </div>
@@ -332,13 +332,13 @@ export function CountdownStage({
                   <div
                     role="timer"
                     aria-live="polite"
-                    className={`font-mono tabular-nums text-[clamp(2.65rem,6.4vw,4.85rem)] font-semibold tracking-tight leading-none ${theme.textPrimaryClass}`}
+                    className={`font-mono tabular-nums text-[clamp(2.65rem,min(6.4vw,10dvh),5rem)] font-semibold tracking-tight leading-none ${theme.textPrimaryClass}`}
                   >
                     {remaining.clockDisplay}
                   </div>
 
                   <div
-                    className={`mt-1 flex items-center justify-center gap-10 sm:gap-14 text-[11px] font-medium tracking-wider ${theme.textMutedClass}`}
+                    className={`mt-1 flex items-center justify-center gap-12 sm:gap-16 text-[11px] font-medium tracking-wider ${theme.textMutedClass}`}
                   >
                     {remaining.hours > 0 && <span>Hours</span>}
                     <span>Minutes</span>
@@ -346,7 +346,7 @@ export function CountdownStage({
                   </div>
 
                   <p
-                    className={`mt-2 text-xs sm:text-sm md:text-base font-medium ${theme.textSecondaryClass}`}
+                    className={`mt-1.5 text-xs sm:text-sm md:text-base font-medium ${theme.textSecondaryClass}`}
                   >
                     {remaining.humanReadable}
                   </p>
@@ -354,7 +354,7 @@ export function CountdownStage({
               )}
             </div>
 
-            <div className="mt-3.5 sm:mt-4 mx-auto w-full max-w-md">
+            <div className="mt-3 sm:mt-4 mx-auto w-full max-w-lg">
               <div
                 className={`h-1.5 w-full overflow-hidden rounded-full ${theme.progressTrackClass}`}
               >
@@ -474,10 +474,10 @@ export function CountdownStage({
         {settings.showGuidanceStrip && (
           <section
             aria-label="Counseling Seminar Highlights"
-            className="mt-3 sm:mt-4 w-full"
+            className="mt-3 sm:mt-4 w-full shrink-0"
           >
             {/* Subtle Editorial Header + 4-Segment Progress Hairlines */}
-            <div className="mb-2 flex items-center justify-between px-0.5">
+            <div className="mb-1.5 flex items-center justify-between px-0.5">
               <span
                 className={`text-[10px] sm:text-[11px] font-medium uppercase tracking-[0.14em] ${theme.textMutedClass}`}
               >
@@ -522,7 +522,7 @@ export function CountdownStage({
                 {LOOPED_PAGES.map((pageSlides, pageIdx) => (
                   <div
                     key={pageIdx}
-                    className="grid w-full shrink-0 grid-cols-2 sm:grid-cols-4 gap-2.5 sm:gap-3.5"
+                    className="grid w-full shrink-0 grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4"
                   >
                     {pageSlides.map((slide, slideIdx) => (
                       <ShowcaseCard

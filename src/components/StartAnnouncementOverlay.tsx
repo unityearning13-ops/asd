@@ -12,6 +12,7 @@ interface StartAnnouncementOverlayProps {
   isSpotlightAudioPlaying: boolean;
   isPopupMusicPlaying: boolean;
   totalDisplaySeconds: number;
+  secondsRemainingInPopup: number;
   onClose: () => void;
   settings: SeminarSettings;
   theme: ThemeTokens;
@@ -48,11 +49,12 @@ function SeminarFrameCard({
             <img
               src={slide.src}
               alt={`${slide.title} — ${slide.subtitle}`}
+              loading="eager"
               referrerPolicy="no-referrer"
               onError={() => setImgFailed(true)}
               className="h-full w-full object-cover"
             />
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/35 to-transparent px-4 py-3 text-left">
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/35 to-transparent px-4 py-3 text-left">
               <div className="text-xs sm:text-sm font-semibold text-white">
                 {slide.title}
               </div>
@@ -70,6 +72,7 @@ export function StartAnnouncementOverlay({
   isSpotlightAudioPlaying,
   isPopupMusicPlaying,
   totalDisplaySeconds,
+  secondsRemainingInPopup,
   onClose,
   settings,
   theme,
@@ -87,9 +90,10 @@ export function StartAnnouncementOverlay({
   }, [isOpen, onClose]);
 
   const formattedStartTime = formatDisplayTime(settings.targetTimestamp);
+  const [timeDigits, timePeriod] = formattedStartTime.split(' ');
   const remaining = getRemainingBreakdown(settings.targetTimestamp, nowMs);
 
-  const ringRadius = 28;
+  const ringRadius = 24;
   const ringCircumference = 2 * Math.PI * ringRadius;
   const scrollingSlides = [...SEMINAR_SLIDES, ...SEMINAR_SLIDES];
 
@@ -98,9 +102,9 @@ export function StartAnnouncementOverlay({
       {isOpen && (
         <motion.div
           key="start-announcement-fullscreen"
-          initial={{ opacity: 0, scale: 1.02 }}
+          initial={{ opacity: 0, scale: 1.015 }}
           animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.985 }}
+          exit={{ opacity: 0, scale: 0.99 }}
           transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
           className={`fixed inset-0 z-40 flex h-dvh w-screen flex-col justify-between overflow-hidden ${theme.bgClass} ${theme.textPrimaryClass}`}
           role="dialog"
@@ -110,14 +114,14 @@ export function StartAnnouncementOverlay({
           {/* Theme-matched Full-Screen Ambient Backdrop */}
           <AmbientBackdrop theme={theme} effect={settings.visualEffect} />
 
-          {/* Top Bar Inside Full-Screen Stage */}
+          {/* Top Bar */}
           <header
             className={`relative z-10 flex shrink-0 items-center justify-between border-b px-6 py-3 md:px-10 ${theme.borderClass}`}
           >
             <motion.span
               initial={{ opacity: 0, x: -12 }}
               animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: 0.1, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+              transition={{ delay: 0.08, duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
               className={`font-display text-sm sm:text-base font-semibold tracking-tight ${theme.textPrimaryClass}`}
             >
               {settings.platformName}
@@ -134,172 +138,210 @@ export function StartAnnouncementOverlay({
             </button>
           </header>
 
-          {/* Full-Screen Widescreen Stage: Left Start Announcement + Right Top-to-Bottom Scrolling 16:9 Gallery */}
-          <main className="relative z-10 flex-1 min-h-0 overflow-hidden px-6 py-4 md:px-10 lg:px-14">
-            <div className="mx-auto grid h-full max-w-7xl grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
-              {/* Left Column: Start Time Announcement */}
-              <div className="flex flex-col items-center text-center lg:col-span-6 lg:items-start lg:text-left">
-                {/* Animated 14-Second Circular Timepiece Emblem */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.75 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{
-                    delay: 0.1,
-                    duration: 0.45,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className="relative flex h-16 w-16 items-center justify-center"
-                >
-                  <svg
-                    className="absolute inset-0 h-16 w-16 -rotate-90"
-                    viewBox="0 0 64 64"
-                    aria-hidden="true"
+          {/* Full-Screen Widescreen Stage: Refined Editorial Left Card + Top-to-Bottom Scrolling 16:9 Gallery */}
+          <main className="relative z-10 flex flex-1 min-h-0 items-center overflow-hidden px-6 py-4 md:px-10 lg:px-14">
+            <div className="mx-auto grid h-full w-full max-w-[1340px] grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
+              {/* Left Column: Centered, Balanced Museum-Grade Typographic Schedule Card */}
+              <motion.div
+                initial={{ opacity: 0, y: 18 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ delay: 0.08, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+                className={`lg:col-span-6 flex flex-col items-center text-center rounded-2xl border p-6 sm:p-8 lg:p-9 shadow-sm ${theme.surfaceClass} ${theme.borderClass}`}
+              >
+                {/* Symmetric Header Row: Spacer · Centered Editorial Eyebrow · 20s Circular Ring */}
+                <div className="grid w-full grid-cols-[3.5rem_1fr_3.5rem] items-center gap-3">
+                  <div className="h-14 w-14" aria-hidden="true" />
+
+                  <div className="flex min-w-0 flex-col items-center text-center">
+                    <div
+                      className={`h-0.5 w-12 rounded-full ${theme.progressFillClass}`}
+                    />
+                    <p
+                      className={`mt-3 text-[11px] font-semibold uppercase tracking-[0.2em] ${theme.accentTextClass}`}
+                    >
+                      Official Session Schedule
+                    </p>
+                    <p
+                      className={`mt-1 truncate max-w-full text-xs sm:text-sm font-medium ${theme.textSecondaryClass}`}
+                    >
+                      {settings.platformName}
+                    </p>
+                  </div>
+
+                  {/* Live 20s Circular Countdown Ring */}
+                  <div
+                    className="relative flex h-14 w-14 shrink-0 items-center justify-center justify-self-end"
+                    aria-label={`${secondsRemainingInPopup} seconds remaining`}
                   >
-                    <circle
-                      cx="32"
-                      cy="32"
-                      r={ringRadius}
-                      fill="none"
-                      stroke={theme.gridStroke}
-                      strokeWidth="2.5"
-                    />
-                    <motion.circle
-                      cx="32"
-                      cy="32"
-                      r={ringRadius}
-                      fill="none"
-                      stroke={theme.previewAccent}
-                      strokeWidth="2.5"
-                      strokeLinecap="round"
-                      strokeDasharray={ringCircumference}
-                      initial={{ strokeDashoffset: ringCircumference }}
-                      animate={{ strokeDashoffset: 0 }}
-                      transition={{
-                        duration: totalDisplaySeconds,
-                        ease: 'linear',
-                      }}
-                    />
-                  </svg>
-                  <Clock className={`h-6 w-6 ${theme.accentTextClass}`} />
-                </motion.div>
+                    <svg
+                      className="absolute inset-0 h-14 w-14 -rotate-90"
+                      viewBox="0 0 56 56"
+                      aria-hidden="true"
+                    >
+                      <circle
+                        cx="28"
+                        cy="28"
+                        r={ringRadius}
+                        fill="none"
+                        stroke={theme.gridStroke}
+                        strokeWidth="2.5"
+                      />
+                      <motion.circle
+                        cx="28"
+                        cy="28"
+                        r={ringRadius}
+                        fill="none"
+                        stroke={theme.previewAccent}
+                        strokeWidth="2.5"
+                        strokeLinecap="round"
+                        strokeDasharray={ringCircumference}
+                        initial={{ strokeDashoffset: ringCircumference }}
+                        animate={{ strokeDashoffset: 0 }}
+                        transition={{
+                          duration: totalDisplaySeconds,
+                          ease: 'linear',
+                        }}
+                      />
+                    </svg>
+                    <span
+                      className={`font-mono tabular-nums text-xs font-semibold ${theme.textPrimaryClass}`}
+                    >
+                      {Math.max(0, secondsRemainingInPopup)}s
+                    </span>
+                  </div>
+                </div>
 
-                {/* Architectural Divider Line Reveal */}
-                <motion.div
-                  initial={{ scaleX: 0, opacity: 0 }}
-                  animate={{ scaleX: 1, opacity: 1 }}
-                  transition={{
-                    delay: 0.16,
-                    duration: 0.5,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className={`mt-5 h-px w-24 origin-center lg:origin-left ${theme.progressFillClass}`}
-                />
-
-                {/* Platform Label */}
-                <motion.p
+                {/* Bold Centered Seminar Heading */}
+                <motion.h2
+                  id="announcement-heading"
                   initial={{ opacity: 0, y: 12 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    delay: 0.2,
-                    duration: 0.38,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className={`mt-4 text-xs sm:text-sm font-semibold tracking-wide ${theme.accentTextClass}`}
-                >
-                  {settings.platformName}
-                </motion.p>
-
-                {/* Seminar Heading */}
-                <motion.h2
-                  id="announcement-heading"
-                  initial={{ opacity: 0, y: 16 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{
-                    delay: 0.24,
+                    delay: 0.16,
                     duration: 0.45,
                     ease: [0.16, 1, 0.3, 1],
                   }}
                   style={{ textWrap: 'balance' }}
-                  className={`mt-2 font-display text-[clamp(1.65rem,3vw,2.75rem)] font-semibold tracking-tight leading-[1.15] ${theme.textPrimaryClass}`}
+                  className={`mt-4 max-w-lg font-display text-[clamp(1.6rem,2.9vw,2.5rem)] font-semibold tracking-tight leading-[1.1] ${theme.textPrimaryClass}`}
                 >
                   {settings.meetingTitle}
                 </motion.h2>
 
-                {/* Lead-in Copy */}
-                <motion.p
-                  initial={{ opacity: 0, y: 12 }}
+                {/* Centered Typographic Start Time Showcase with Hairline Dividers */}
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    delay: 0.3,
-                    duration: 0.4,
+                    delay: 0.24,
+                    duration: 0.48,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className={`mt-3 text-sm sm:text-lg font-medium ${theme.textSecondaryClass}`}
+                  className={`mt-6 flex w-full flex-col items-center border-y py-5 sm:py-6 text-center ${theme.borderClass}`}
                 >
-                  The live session will begin promptly at
-                </motion.p>
+                  <div className="flex items-center justify-center gap-2">
+                    <Clock className={`h-3.5 w-3.5 ${theme.accentTextClass}`} />
+                    <span
+                      className={`text-[11px] sm:text-xs font-semibold uppercase tracking-[0.16em] ${theme.textMutedClass}`}
+                    >
+                      Live Seminar Begins Promptly At
+                    </span>
+                  </div>
 
-                {/* Massive Full-Screen Start Time Display */}
-                <motion.div
-                  initial={{ opacity: 0, y: 22, scale: 0.94 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  transition={{
-                    delay: 0.36,
-                    duration: 0.52,
-                    ease: [0.16, 1, 0.3, 1],
-                  }}
-                  className={`mt-4 font-mono tabular-nums text-[clamp(3.75rem,9vw,7.25rem)] font-bold tracking-tight leading-none ${theme.accentTextClass}`}
-                >
-                  {formattedStartTime}
+                  <div className="mt-2.5 flex items-baseline justify-center gap-3">
+                    <span
+                      className={`font-mono tabular-nums text-[clamp(3.25rem,6.8vw,5.4rem)] font-bold tracking-tight leading-none ${theme.accentTextClass}`}
+                    >
+                      {timeDigits}
+                    </span>
+                    {timePeriod && (
+                      <span
+                        className={`font-display text-2xl sm:text-3xl font-semibold tracking-wide ${theme.textPrimaryClass}`}
+                      >
+                        {timePeriod}
+                      </span>
+                    )}
+                  </div>
                 </motion.div>
 
-                {/* Remaining Time & Host Metadata */}
+                {/* Structured Centered 2-Column Editorial Telemetry Strip */}
                 <motion.div
-                  initial={{ opacity: 0, y: 12 }}
+                  initial={{ opacity: 0, y: 10 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{
-                    delay: 0.44,
-                    duration: 0.4,
+                    delay: 0.32,
+                    duration: 0.42,
                     ease: [0.16, 1, 0.3, 1],
                   }}
-                  className={`mt-5 flex flex-wrap items-center justify-center lg:justify-start gap-x-2.5 gap-y-1 text-sm sm:text-base font-medium ${theme.textMutedClass}`}
+                  className="mt-5 grid w-full grid-cols-1 sm:grid-cols-2 gap-4"
                 >
-                  <span>
-                    {remaining.isLive
-                      ? 'The seminar is starting now'
-                      : remaining.humanReadable}
-                  </span>
-                  {settings.hostLabel.trim() && (
-                    <>
-                      <span aria-hidden="true">·</span>
-                      <span>Hosted by {settings.hostLabel}</span>
-                    </>
-                  )}
+                  <div
+                    className={`rounded-xl border px-4 py-3 text-center ${theme.surfaceElevatedClass} ${theme.borderClass}`}
+                  >
+                    <div
+                      className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${theme.textMutedClass}`}
+                    >
+                      Time Remaining
+                    </div>
+                    <div
+                      className={`mt-1 text-sm font-semibold ${theme.textPrimaryClass}`}
+                    >
+                      {remaining.isLive
+                        ? 'Starting now'
+                        : remaining.humanReadable}
+                    </div>
+                  </div>
+
+                  <div
+                    className={`rounded-xl border px-4 py-3 text-center ${theme.surfaceElevatedClass} ${theme.borderClass}`}
+                  >
+                    <div
+                      className={`text-[10px] font-semibold uppercase tracking-[0.14em] ${theme.textMutedClass}`}
+                    >
+                      Presented By
+                    </div>
+                    <div
+                      className={`mt-1 truncate text-sm font-semibold ${theme.textPrimaryClass}`}
+                    >
+                      {settings.hostLabel.trim() || 'Unity Counseling Team'}
+                    </div>
+                  </div>
                 </motion.div>
 
-                {/* Subtle Active Audio / Soft Background Music Indicator */}
+                {/* Subtle Active Audio / Background Music Bar */}
                 {(isSpotlightAudioPlaying || isPopupMusicPlaying) && (
                   <motion.div
                     initial={{ opacity: 0 }}
                     animate={{ opacity: 1 }}
-                    transition={{ delay: 0.3, duration: 0.3 }}
-                    className={`mt-4 inline-flex items-center gap-2 text-xs sm:text-sm font-medium ${theme.textSecondaryClass}`}
+                    transition={{ delay: 0.36, duration: 0.3 }}
+                    className={`mt-4 flex w-full items-center justify-between border-t pt-3.5 text-xs ${theme.borderClass} ${theme.textSecondaryClass}`}
                   >
-                    {isSpotlightAudioPlaying ? (
-                      <Volume2 className={`h-4 w-4 ${theme.accentTextClass}`} />
-                    ) : (
-                      <Music className={`h-4 w-4 ${theme.accentTextClass}`} />
-                    )}
-                    <span>
-                      {isSpotlightAudioPlaying && isPopupMusicPlaying
-                        ? 'Playing announcement & soft music'
-                        : isSpotlightAudioPlaying
-                        ? 'Playing announcement audio'
-                        : 'Playing soft background music'}
-                    </span>
+                    <div className="inline-flex items-center gap-2">
+                      {isSpotlightAudioPlaying ? (
+                        <Volume2 className={`h-3.5 w-3.5 ${theme.accentTextClass}`} />
+                      ) : (
+                        <Music className={`h-3.5 w-3.5 ${theme.accentTextClass}`} />
+                      )}
+                      <span className="font-medium">
+                        {isSpotlightAudioPlaying && isPopupMusicPlaying
+                          ? 'Announcement & soft background music'
+                          : isSpotlightAudioPlaying
+                          ? 'Playing announcement audio'
+                          : 'Soft background music active'}
+                      </span>
+                    </div>
+
+                    <div className="flex h-3 items-end gap-0.5">
+                      {[0.45, 0.85, 0.6, 0.95, 0.55].map((h, i) => (
+                        <span
+                          key={i}
+                          className={`w-1 rounded-sm ${theme.progressFillClass}`}
+                          style={{ height: `${Math.round(h * 100)}%` }}
+                        />
+                      ))}
+                    </div>
                   </motion.div>
                 )}
-              </div>
+              </motion.div>
 
               {/* Right Column: Top-to-Bottom Scrolling 16:9 YouTube-Frame Seminar Images */}
               <div
@@ -333,7 +375,7 @@ export function StartAnnouncementOverlay({
             </div>
           </main>
 
-          {/* Quiet Footer + Sleek Full-Width 14s Progress Sweep */}
+          {/* Quiet Footer + Sleek Full-Width 20s Progress Sweep */}
           <footer className="relative z-10 shrink-0">
             <div
               className={`flex items-center justify-between px-6 py-2.5 text-[11px] md:px-10 ${theme.textMutedClass}`}

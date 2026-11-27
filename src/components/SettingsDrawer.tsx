@@ -1459,6 +1459,20 @@ export function SettingsDrawer({
                   className="h-4 w-4 rounded cursor-pointer"
                 />
               </label>
+
+              <label className="flex items-center justify-between gap-3 cursor-pointer">
+                <span className={`text-xs ${theme.textSecondaryClass}`}>
+                  Play countdown beep during final 10 seconds (10 to 00:00)
+                </span>
+                <input
+                  type="checkbox"
+                  checked={settings.finalCountdownBeep}
+                  onChange={(e) =>
+                    onUpdateSettings({ finalCountdownBeep: e.target.checked })
+                  }
+                  className="h-4 w-4 rounded cursor-pointer"
+                />
+              </label>
             </div>
           </section>
 

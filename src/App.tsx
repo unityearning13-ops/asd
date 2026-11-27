@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { Settings as SettingsIcon } from 'lucide-react';
 import { AmbientBackdrop } from './components/AmbientBackdrop';
 import { CountdownStage } from './components/CountdownStage';
+import { SessionLiveStage } from './components/SessionLiveStage';
 import { SettingsDrawer } from './components/SettingsDrawer';
 import { StartAnnouncementOverlay } from './components/StartAnnouncementOverlay';
 import { THEMES } from './constants/themes';
@@ -45,6 +47,7 @@ function createDefaultSettings(): SeminarSettings {
     audioIntervalSeconds: 120,
     audioVolume: 0.8,
     playAtStart: true,
+    finalCountdownBeep: true,
     spotlightAutoEnabled: true,
     spotlightIntervalSeconds: 120,
     spotlightDurationSeconds: SPOTLIGHT_DISPLAY_SECONDS,
@@ -130,6 +133,9 @@ export default function App() {
 
   // Full-Screen 20s Start Time Popup state
   const [isAnnouncementOpen, setIsAnnouncementOpen] = useState(false);
+  const [popupSecondsLeft, setPopupSecondsLeft] = useState<number>(
+    SPOTLIGHT_DISPLAY_SECONDS
+  );
   const [nextSpotlightInSeconds, setNextSpotlightInSeconds] = useState<
     number | null
   >(() =>
@@ -142,6 +148,7 @@ export default function App() {
   const isPopupMusicPlayingRef = useRef<boolean>(false);
   const isAnnouncementOpenRef = useRef<boolean>(false);
   const spotlightSecondsRemainingRef = useRef<number>(0);
+  const lastCountdownBeepSecRef = useRef<number | null>(null);
   const hasUserInteractedWithStateRef = useRef<boolean>(false);
   const settingsRef = useRef(settings);
 
@@ -297,6 +304,7 @@ export default function App() {
   const closeSpotlight = useCallback(() => {
     setIsAnnouncementOpen(false);
     spotlightSecondsRemainingRef.current = 0;
+    setPopupSecondsLeft(0);
 
     // Stop popup voiceover and popup background music; main timer audio cycle resumes smoothly
     if (isSpotlightAudioPlayingRef.current) {
@@ -326,6 +334,7 @@ export default function App() {
     }
 
     spotlightSecondsRemainingRef.current = SPOTLIGHT_DISPLAY_SECONDS;
+    setPopupSecondsLeft(SPOTLIGHT_DISPLAY_SECONDS);
     setIsAnnouncementOpen(true);
 
     // 1. Start soft background music (built-in or user-uploaded) for the 20s popup
@@ -393,32 +402,91 @@ export default function App() {
     }
   }, [settings.spotlightAutoEnabled, settings.spotlightIntervalSeconds]);
 
-  // Master 1-second clock: runs Per-Time Countdown Audio & 20s Popup independently
+  // Master 1-second clock: runs Per-Time Countdown Audio, Final 10s Beeps & 20s Popup independently
   useEffect(() => {
     const timer = window.setInterval(() => {
       const currentNow = Date.now();
       setNowMs(currentNow);
 
       const cur = settingsRef.current;
-      const isCurrentlyLive = cur.targetTimestamp <= currentNow;
+      const remainingMs = cur.targetTimestamp - currentNow;
+      const isCurrentlyLive = remainingMs <= 0;
+      const remainingSeconds = isCurrentlyLive
+        ? 0
+        : Math.ceil(remainingMs / 1000);
 
       if (!prevIsLiveRef.current && isCurrentlyLive) {
         prevIsLiveRef.current = true;
+        lastCountdownBeepSecRef.current = null;
         if (isAnnouncementOpenRef.current) {
           closeSpotlight();
         }
-        if (cur.playAtStart && !isLobbyAudioPlayingRef.current) {
-          void triggerLobbySound();
+        if (isLobbyAudioPlayingRef.current) {
+          audioEngine.stopLobby();
+          isLobbyAudioPlayingRef.current = false;
+          setIsLobbyAudioPlaying(false);
+        }
+        if (cur.finalCountdownBeep) {
+          audioEngine.unlock();
+          void audioEngine.playCountdownFinish(cur.audioVolume);
+        }
+        if (cur.playAtStart) {
+          const delayMs = cur.finalCountdownBeep ? 700 : 0;
+          window.setTimeout(() => {
+            if (settingsRef.current.playAtStart && !isLobbyAudioPlayingRef.current) {
+              void triggerLobbySound();
+            }
+          }, delayMs);
         }
       } else if (prevIsLiveRef.current && !isCurrentlyLive) {
         prevIsLiveRef.current = false;
       }
 
-      // 1. Per-Time / Timer Audio runs every 2 min (or chosen interval), paused while 20s popup is open
+      // Final 10-second acoustic isolation: stop any playing background/meeting/popup audio so ONLY the timer beep plays
+      if (!isCurrentlyLive && remainingSeconds <= 10) {
+        if (isAnnouncementOpenRef.current) {
+          closeSpotlight();
+        }
+        if (isLobbyAudioPlayingRef.current) {
+          audioEngine.stopLobby();
+          isLobbyAudioPlayingRef.current = false;
+          setIsLobbyAudioPlaying(false);
+        }
+        if (isSpotlightAudioPlayingRef.current) {
+          audioEngine.stopPopup();
+          isSpotlightAudioPlayingRef.current = false;
+          setIsSpotlightAudioPlaying(false);
+        }
+        if (isPopupMusicPlayingRef.current) {
+          audioEngine.stopPopupMusic();
+          isPopupMusicPlayingRef.current = false;
+          setIsPopupMusicPlaying(false);
+        }
+      } else if (!isCurrentlyLive && remainingSeconds <= 11 && isAnnouncementOpenRef.current) {
+        closeSpotlight();
+      }
+
+      if (
+        !isCurrentlyLive &&
+        remainingSeconds >= 1 &&
+        remainingSeconds <= 10 &&
+        cur.finalCountdownBeep
+      ) {
+        if (lastCountdownBeepSecRef.current !== remainingSeconds) {
+          lastCountdownBeepSecRef.current = remainingSeconds;
+          audioEngine.unlock();
+          void audioEngine.playCountdownTick(remainingSeconds, cur.audioVolume);
+        }
+      } else if (remainingSeconds > 10) {
+        lastCountdownBeepSecRef.current = null;
+      }
+
+      // 1. Per-Time / Timer Audio runs every 2 min (paused while 20s popup is open or during final 15s)
       if (
         !isAnnouncementOpenRef.current &&
         cur.audioEnabled &&
         !isCurrentlyLive &&
+        remainingSeconds > 15 &&
         !isLobbyAudioPlayingRef.current
       ) {
         setNextChimeInSeconds((prev) => {
@@ -433,14 +501,22 @@ export default function App() {
 
       // 2. Full-Screen 20s Start-Time Popup lifecycle
       if (isAnnouncementOpenRef.current) {
-        spotlightSecondsRemainingRef.current -= 1;
+        spotlightSecondsRemainingRef.current = Math.max(
+          0,
+          spotlightSecondsRemainingRef.current - 1
+        );
+        setPopupSecondsLeft(spotlightSecondsRemainingRef.current);
         if (
           spotlightSecondsRemainingRef.current <= 0 &&
           !isSpotlightAudioPlayingRef.current
         ) {
           closeSpotlight();
         }
-      } else if (cur.spotlightAutoEnabled && !isCurrentlyLive) {
+      } else if (
+        cur.spotlightAutoEnabled &&
+        !isCurrentlyLive &&
+        remainingSeconds > 25
+      ) {
         setNextSpotlightInSeconds((prev) => {
           if (prev === null) return cur.spotlightIntervalSeconds;
           if (prev <= 1) {
@@ -611,6 +687,7 @@ export default function App() {
   }, [stopPopupMusic]);
 
   const anyAudioPlaying = isLobbyAudioPlaying || isSpotlightAudioPlaying;
+  const isLive = settings.targetTimestamp <= nowMs;
 
   return (
     <div
@@ -644,20 +721,44 @@ export default function App() {
         </div>
       </header>
 
-      {/* Main 3-Column Countdown Stage + 16-Image Right-to-Left Marquee */}
-      <CountdownStage
-        settings={settings}
-        theme={theme}
-        customTracks={customTracks}
-        nowMs={nowMs}
-        nextChimeInSeconds={nextChimeInSeconds}
-        nextSpotlightInSeconds={nextSpotlightInSeconds}
-        isAudioPlaying={anyAudioPlaying}
-        onOpenSettings={() => {
-          audioEngine.unlock();
-          setIsSettingsOpen(true);
-        }}
-      />
+      {/* Main Stage: Smooth Animated Transition from Waiting Countdown to Live Starting Screen at 00:00 */}
+      <AnimatePresence mode="wait">
+        {isLive ? (
+          <SessionLiveStage
+            key="session-live-stage"
+            settings={settings}
+            theme={theme}
+            nowMs={nowMs}
+            onOpenSettings={() => {
+              audioEngine.unlock();
+              setIsSettingsOpen(true);
+            }}
+          />
+        ) : (
+          <motion.div
+            key="countdown-lobby-stage"
+            initial={{ opacity: 0, scale: 0.985 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.97, y: -12 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="flex flex-1 min-h-0 flex-col"
+          >
+            <CountdownStage
+              settings={settings}
+              theme={theme}
+              customTracks={customTracks}
+              nowMs={nowMs}
+              nextChimeInSeconds={nextChimeInSeconds}
+              nextSpotlightInSeconds={nextSpotlightInSeconds}
+              isAudioPlaying={anyAudioPlaying}
+              onOpenSettings={() => {
+                audioEngine.unlock();
+                setIsSettingsOpen(true);
+              }}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Quiet Compact Footer */}
       <footer
@@ -673,6 +774,7 @@ export default function App() {
         isSpotlightAudioPlaying={isSpotlightAudioPlaying}
         isPopupMusicPlaying={isPopupMusicPlaying}
         totalDisplaySeconds={SPOTLIGHT_DISPLAY_SECONDS}
+        secondsRemainingInPopup={popupSecondsLeft}
         onClose={closeSpotlight}
         settings={settings}
         theme={theme}
