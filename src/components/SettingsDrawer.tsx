@@ -826,7 +826,7 @@ export function SettingsDrawer({
                     Start-Time Popup (20s)
                   </h3>
                   <p className={`text-[11px] ${theme.textMutedClass}`}>
-                    Pauses timer audio while open & plays soft background music
+                    Plays soft background music without stopping timer audio
                   </p>
                 </div>
               </div>
@@ -1568,51 +1568,107 @@ export function SettingsDrawer({
                 </div>
               </div>
 
-              <div>
+              <div className="space-y-3">
                 <span
-                  className={`block text-xs font-medium mb-2 ${theme.textSecondaryClass}`}
+                  className={`block text-xs font-medium ${theme.textSecondaryClass}`}
                 >
-                  Select screen-share color theme
+                  Select screen-share color theme (10 styles)
                 </span>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                  {THEME_LIST.map((item) => {
-                    const active = settings.themeId === item.id;
-                    return (
-                      <button
-                        key={item.id}
-                        type="button"
-                        onClick={() =>
-                          onUpdateSettings({ themeId: item.id as ThemeId })
-                        }
-                        className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
-                          active
-                            ? `${theme.surfaceElevatedClass} border-current ${theme.accentTextClass}`
-                            : `${theme.surfaceClass} ${theme.borderClass} ${theme.textPrimaryClass}`
-                        }`}
-                      >
-                        <span
-                          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-black/15"
-                          style={{ backgroundColor: item.previewBg }}
+
+                <div>
+                  <span
+                    className={`block text-[10px] font-semibold uppercase tracking-wider mb-1.5 ${theme.textMutedClass}`}
+                  >
+                    Light & Daylight Editions
+                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {THEME_LIST.filter((t) => !t.isDark).map((item) => {
+                      const active = settings.themeId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings({ themeId: item.id as ThemeId })
+                          }
+                          className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
+                            active
+                              ? `${theme.surfaceElevatedClass} border-current ${theme.accentTextClass}`
+                              : `${theme.surfaceClass} ${theme.borderClass} ${theme.textPrimaryClass}`
+                          }`}
                         >
                           <span
-                            className="h-3 w-3 rounded-full"
-                            style={{ backgroundColor: item.previewAccent }}
-                          />
-                        </span>
-                        <div className="min-w-0 flex-1">
-                          <div className="text-xs font-semibold truncate">
-                            {item.name}
-                          </div>
-                          <div
-                            className={`text-[11px] truncate ${theme.textMutedClass}`}
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-black/15"
+                            style={{ backgroundColor: item.previewBg }}
                           >
-                            {item.subtitle}
+                            <span
+                              className="h-3 w-3 rounded-full"
+                              style={{ backgroundColor: item.previewAccent }}
+                            />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold truncate">
+                              {item.name}
+                            </div>
+                            <div
+                              className={`text-[11px] truncate ${theme.textMutedClass}`}
+                            >
+                              {item.subtitle}
+                            </div>
                           </div>
-                        </div>
-                        {active && <Check className="h-3.5 w-3.5 shrink-0" />}
-                      </button>
-                    );
-                  })}
+                          {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div>
+                  <span
+                    className={`block text-[10px] font-semibold uppercase tracking-wider mb-1.5 ${theme.textMutedClass}`}
+                  >
+                    Dark Studio Editions
+                  </span>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {THEME_LIST.filter((t) => t.isDark).map((item) => {
+                      const active = settings.themeId === item.id;
+                      return (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() =>
+                            onUpdateSettings({ themeId: item.id as ThemeId })
+                          }
+                          className={`flex items-center gap-3 rounded-lg border p-3 text-left transition-colors ${
+                            active
+                              ? `${theme.surfaceElevatedClass} border-current ${theme.accentTextClass}`
+                              : `${theme.surfaceClass} ${theme.borderClass} ${theme.textPrimaryClass}`
+                          }`}
+                        >
+                          <span
+                            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md border border-white/15"
+                            style={{ backgroundColor: item.previewBg }}
+                          >
+                            <span
+                              className="h-3 w-3 rounded-full"
+                              style={{ backgroundColor: item.previewAccent }}
+                            />
+                          </span>
+                          <div className="min-w-0 flex-1">
+                            <div className="text-xs font-semibold truncate">
+                              {item.name}
+                            </div>
+                            <div
+                              className={`text-[11px] truncate ${theme.textMutedClass}`}
+                            >
+                              {item.subtitle}
+                            </div>
+                          </div>
+                          {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
 

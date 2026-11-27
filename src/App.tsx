@@ -326,13 +326,7 @@ export default function App() {
   const openSpotlight = useCallback(async () => {
     const cur = settingsRef.current;
 
-    // Pause/stop any playing periodic timer audio so it NEVER plays while the 20s popup is open
-    if (isLobbyAudioPlayingRef.current) {
-      audioEngine.stopLobby();
-      isLobbyAudioPlayingRef.current = false;
-      setIsLobbyAudioPlaying(false);
-    }
-
+    // Keep any currently playing meeting/timer audio running uninterrupted while the 20s popup opens
     spotlightSecondsRemainingRef.current = SPOTLIGHT_DISPLAY_SECONDS;
     setPopupSecondsLeft(SPOTLIGHT_DISPLAY_SECONDS);
     setIsAnnouncementOpen(true);
@@ -481,12 +475,11 @@ export default function App() {
         lastCountdownBeepSecRef.current = null;
       }
 
-      // 1. Per-Time / Timer Audio runs every 2 min (paused while 20s popup is open or during final 15s)
+      // 1. Per-Time / Timer Audio continues uninterrupted even while 20s popup is open (silenced only in final 10s)
       if (
-        !isAnnouncementOpenRef.current &&
         cur.audioEnabled &&
         !isCurrentlyLive &&
-        remainingSeconds > 15 &&
+        remainingSeconds > 10 &&
         !isLobbyAudioPlayingRef.current
       ) {
         setNextChimeInSeconds((prev) => {

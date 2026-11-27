@@ -1,9 +1,14 @@
 export type ThemeId =
   | 'alabaster-white'
+  | 'royal-ivory'
+  | 'sky-daylight'
+  | 'mint-atelier'
+  | 'lavender-mist'
   | 'obsidian-black'
   | 'midnight-cobalt'
   | 'emerald-editorial'
-  | 'royal-ivory';
+  | 'royal-amethyst'
+  | 'crimson-velvet';
 
 export type VisualEffectId =
   | 'minimal'
