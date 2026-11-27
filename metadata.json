@@ -1,0 +1,6 @@
+{
+  "name": "Unity Earning Seminar Lobby",
+  "description": "Professional Google Meet counseling live seminar countdown and audio lobby display for Unity Earning E-Learning Platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
